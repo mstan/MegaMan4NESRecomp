@@ -35,6 +35,7 @@ nesrecomp_add_cycle_game(MegaMan4Recomp
     GAME_ID "mega-man-4-usa"
     PLAYERS 2
     REGION NTSC
+    BOXART "${CMAKE_SOURCE_DIR}/boxart.tga"
     MODS GAME_ID "mega-man-4-usa"
     HOST_EXTRAS "${CMAKE_SOURCE_DIR}/src/mm4_host.c"
         "${CMAKE_SOURCE_DIR}/src/mm4_proto.c"
