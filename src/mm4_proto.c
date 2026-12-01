@@ -295,7 +295,6 @@ bool mm4_proto_set(int enabled,int mode,int start) {
     nes_mod_set_function_hook_enabled("mm4.proto.shield",s_on);
     nes_mod_set_function_hook_enabled("mm4.proto.skip-reflected",s_on);
     nes_mod_set_function_hook_enabled("mm4.proto.reflected-hits",s_on);
-    nes_mod_set_local_only("MM4 Proto Man (unqualified netplay)",s_on);
     mm4_controls_refresh();mm4_view_enable(s_on);return true;
 }
 static int get(uint8_t *out,int cap) {
