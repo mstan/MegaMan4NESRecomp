@@ -7,8 +7,9 @@ for key in ('exe','rom','out'):p.add_argument('--'+key,type=Path,required=True)
 v=p.parse_args();o=v.out.resolve();o.mkdir(parents=True,exist_ok=False)
 exe=v.exe.resolve();rom=v.rom.resolve();packages=Path(__file__).resolve().parent.parent/'mods/preloaded/packages'
 profile='format_version = 1\n'
-for package,feature in [('coop','coop'),('character.protoman','protoman'),('enhancement.weapons','weapons'),('enhancement.widescreen','widescreen'),('enhancement.noflicker','noflicker'),('enhancement.slowdown','slowdown')]:
- profile+=f'\n[[feature]]\npackage_id = "mega-man-4-usa.{package}"\nid = "{feature}"\nenabled = true\n'
+# Widescreen is the engine's mod (nesrecomp.widescreen, staged beside the executable).
+for package,feature in [('mega-man-4-usa.coop','coop'),('mega-man-4-usa.character.protoman','protoman'),('mega-man-4-usa.enhancement.weapons','weapons'),('nesrecomp.widescreen','widescreen'),('mega-man-4-usa.enhancement.noflicker','noflicker'),('mega-man-4-usa.enhancement.slowdown','slowdown')]:
+ profile+=f'\n[[feature]]\npackage_id = "{package}"\nid = "{feature}"\nenabled = true\n'
 lines=['300 START','305 -','600 START','605 -','900 START','905 -','1200 A','1201 -','1600 RIGHT+B','1612 RIGHT+A+B','1630 RIGHT','1650 -','1700 DOWN+A','1701 DOWN','1725 -','1750 B','1870 -','1900 START','1901 -','2000 START','2001 -','2200 -'];last=None
 for frame in range(2500,7001):
  value='+'.join(['RIGHT']+(['A'] if frame%90<18 else [])+(['B'] if frame%18<2 else []))
@@ -16,7 +17,9 @@ for frame in range(2500,7001):
 route=o/'native.input';route.write_text('\n'.join(lines)+'\n')
 env=dict(os.environ,NESRECOMP_NO_LAUNCHER='1',SDL_AUDIODRIVER='dummy',SDL_VIDEODRIVER='dummy',SDL_GAMECONTROLLER_IGNORE_DEVICES='0x054c/0x0ce6');checks={};observed={}
 for name in ('native','interpreter','cold','instant'):
- d=o/name;d.mkdir();shutil.copytree(packages,d/'mods/packages');(d/'mods/state.toml').write_text(profile);a=[str(exe),str(rom),'--no-save','--mods-root',str(d/'mods'),'--config',str(d/'config.ini'),'--frames','4001' if name=='instant' else '7001','--input',str(route),'--coop','on','--coop-view','shared','--present-size','1280x720','--present-out',str(d/'scene.png'),'--hash-out',str(d/'hash.txt'),'--wav-out',str(d/'audio.wav'),'--mm4-controls-log',str(d/'frames.jsonl'),'--save-state',f'4000:{d}/middle.cycstate','--save-state',f'6999:{d}/end.cycstate','--frame-log',str(d/'ram.frames'),'--frame-log-frames','4000:4000']
+ d=o/name;d.mkdir();shutil.copytree(packages,d/'mods/packages')
+ for engine_pkg in (exe.parent/'mods/packages').glob('nesrecomp.*'):shutil.copytree(engine_pkg,d/'mods/packages'/engine_pkg.name)
+ (d/'mods/state.toml').write_text(profile);a=[str(exe),str(rom),'--no-save','--mods-root',str(d/'mods'),'--config',str(d/'config.ini'),'--frames','4001' if name=='instant' else '7001','--input',str(route),'--coop','on','--coop-view','shared','--present-size','1280x720','--present-out',str(d/'scene.png'),'--hash-out',str(d/'hash.txt'),'--wav-out',str(d/'audio.wav'),'--mm4-controls-log',str(d/'frames.jsonl'),'--save-state',f'4000:{d}/middle.cycstate','--save-state',f'6999:{d}/end.cycstate','--frame-log',str(d/'ram.frames'),'--frame-log-frames','4000:4000']
  if name=='native':a+=['--present-every','100']
  if name=='interpreter':a+=['--interp-only']
  if name in ('cold','instant'):a+=['--load-state',str(o/'native/middle.cycstate')]
