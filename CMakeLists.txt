@@ -4,12 +4,7 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(NESRECOMP_GAME_VERSION "0.2.0" CACHE STRING "Game release version")
 set(NESRECOMP_ROOT "${CMAKE_SOURCE_DIR}/nesrecomp" CACHE PATH "NESRecomp checkout")
-set(NESRECOMP_BACKEND "cycle" CACHE STRING "CPU backend")
-option(MM4_NETPLAY_QUALIFIED "Enable the qualified two-player simulation profile" ON)
 set(NESRECOMP_ROM "" CACHE FILEPATH "Original Mega Man 4 USA ROM")
-if(NOT NESRECOMP_BACKEND STREQUAL "cycle")
-    message(FATAL_ERROR "Mega Man 4 requires the cycle backend")
-endif()
 if(NOT EXISTS "${NESRECOMP_ROM}")
     message(FATAL_ERROR "Supply -DNESRECOMP_ROM with your Mega Man 4 (USA) ROM")
 endif()
@@ -35,8 +30,7 @@ nesrecomp_add_cycle_game(MegaMan4Recomp
     GAME_ID "mega-man-4-usa"
     PLAYERS 2
     REGION NTSC
-    BOXART "${CMAKE_SOURCE_DIR}/boxart.tga"
-    MODS GAME_ID "mega-man-4-usa"
+    BOXART "${CMAKE_SOURCE_DIR}/boxart.tga" WIDESCREEN
     HOST_EXTRAS "${CMAKE_SOURCE_DIR}/src/mm4_host.c"
         "${CMAKE_SOURCE_DIR}/src/mm4_proto.c"
         "${CMAKE_SOURCE_DIR}/src/mm4_net.c"
@@ -46,13 +40,12 @@ nesrecomp_add_cycle_game(MegaMan4Recomp
         "${CMAKE_SOURCE_DIR}/src/mm4_coop.c"
         "${CMAKE_SOURCE_DIR}/src/mm4_menu.c"
         "${CMAKE_SOURCE_DIR}/src/mm4_helpers.c"
-        "${CMAKE_SOURCE_DIR}/src/mm4_hud.c"
-        "${NESRECOMP_ROOT}/runner/cyc/cyc_protoman_atlas.c")
+        "${CMAKE_SOURCE_DIR}/src/mm4_hud.c")
+# Shared Mega Man content: the Proto Man atlas.
+include("${NESRECOMP_ROOT}/content/megaman/megaman.cmake")
+nesrecomp_megaman_content(MegaMan4Recomp PROTOMAN_ATLAS)
 target_include_directories(MegaMan4Recomp PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_BINARY_DIR}" "${NESRECOMP_ROOT}/runner/src")
-option(MM4_ENABLE_NETPLAY "Build shared rollback netplay and lobby" ON)
-if(MM4_ENABLE_NETPLAY OR NESRECOMP_ENABLE_NET)
-    nesrecomp_enable_recomp_net(MegaMan4Recomp)
-endif()
-target_compile_definitions(MegaMan4Recomp PRIVATE MM4_NETPLAY_QUALIFIED=$<BOOL:${MM4_NETPLAY_QUALIFIED}>)
+# Online co-op: this title opts in to the engine's netplay.
+nesrecomp_enable_recomp_net(MegaMan4Recomp)
 add_custom_command(TARGET MegaMan4Recomp POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/mods/preloaded" "$<TARGET_FILE_DIR:MegaMan4Recomp>/mods")

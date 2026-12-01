@@ -13,6 +13,7 @@
 #include "cyc_mod.h"
 #include "logical_input.h"
 #include "mod_runtime.h"
+#include "cyc_widescreen.h"
 #include "mod_function_hooks.h"
 #include "mod_savestate.h"
 #ifdef CYC_WITH_RECOMP_UI
@@ -57,7 +58,7 @@ static uint8_t prg(unsigned bank,unsigned address) {
 unsigned mm4_cart_prg(unsigned bank,unsigned address) {return prg(bank,address);}
 int mm4_cart_ready(void) {return s_cart!=NULL;}
 void mm4_controls_refresh(void) {nes_mod_set_function_hook_enabled("mm4.player.dispatch",s_on || mm4_proto_enabled());}
-static void enabled(int on) {s_on=on!=0;nes_mod_set_local_only("MM4 weapon switching (unqualified netplay)",s_on);for(int i=0;i<2;i++)s_players[i].pending=s_players[i].previous=0;mm4_controls_refresh();}
+static void enabled(int on) {s_on=on!=0;for(int i=0;i<2;i++)s_players[i].pending=s_players[i].previous=0;mm4_controls_refresh();}
 
 int mm4_host_view_preference(void) {return s_preferred_view;}
 void mm4_host_view_set(int mode) {
@@ -67,7 +68,6 @@ void mm4_host_view_set(int mode) {
 static void timing(unsigned lines) {
     s_extra_lines=lines;
     if(!lines || cyc_extra_scanlines_supported())cyc_set_extra_scanlines(lines);
-    if(!mm4_net_locked())nes_mod_set_local_only("MM4 CPU budget (unqualified netplay)",lines!=0);
 }
 static void loaded(void *ctx) {(void)ctx;timing(s_extra_lines);}
 Mm4Settings mm4_host_settings(void) {
@@ -308,11 +308,13 @@ static void reset(void) {
     s_wide=0;mm4_wide_set(0,s_aspect);mm4_no_flicker_set(0);
 }
 static void activate(void) {if(!mm4_net_locked())enabled(1);}
-static void activate_wide(void) {
-    if(mm4_net_locked())return;
-    nes_mod_option_value("mega-man-4-usa.enhancement.widescreen","widescreen","aspect",s_aspect,sizeof s_aspect);
-    s_wide=1;mm4_wide_set(1,s_aspect);
+/* Mega Man 4's projection on the engine's Widescreen mod (cyc_widescreen.h). */
+static void engine_widescreen(void *ctx,bool on,const char *aspect) {
+    (void)ctx;if(mm4_net_locked())return;
+    if(!on){s_wide=0;mm4_wide_set(0,s_aspect);return;}
+    snprintf(s_aspect,sizeof s_aspect,"%s",aspect?aspect:"fit");s_wide=1;mm4_wide_set(1,s_aspect);
 }
+static const CycWidescreen s_engine_widescreen={engine_widescreen,NULL};
 static void activate_proto(void) {
     if(mm4_net_locked())return;
     char mode[16]="protoman",start[16]="protoman";
@@ -377,7 +379,7 @@ NES_MOD_CONSTRUCTOR(register_mm4_controls) {
     nes_mod_register_reset_callback(reset);
     nes_mod_register_activation_plugin("mega-man-4-usa.weapons",activate);
     nes_mod_register_activation_plugin("mega-man-4-usa.protoman",activate_proto);
-    nes_mod_register_activation_plugin("mega-man-4-usa.widescreen",activate_wide);
+    cyc_widescreen_register(&s_engine_widescreen);
     nes_mod_register_activation_plugin("mega-man-4-usa.coop",activate_coop);
     nes_mod_register_activation_plugin("mega-man-4-usa.slowdown",activate_slowdown);
     nes_mod_register_activation_plugin("mega-man-4-usa.noflicker",activate_noflicker);
